@@ -1,12 +1,11 @@
-fetch("js/news.json")
-    .then(r => r.json())
-    .then(data => {
+Promise.all([window.onnxIncludesReady, fetch("/js/news.json").then(r => r.json())])
+    .then(([, data]) => {
         const item = data["newsContent"][0];
         const slider = document.getElementById('newsSlider');
         if (slider) {
             slider.innerHTML =
                 '<p class="mb-0 my-2"><span class="bold-text">NEWS: </span>' + item.newsTitle +
-                '<a aria-label="Read more about news" class="text-white ms-1 bold-text link p-2" href="./news.html#' + item.newsId +
+                '<a aria-label="Read more about news" class="text-white ms-1 bold-text link p-2" href="/news.html#' + item.newsId +
                 '"><span class="link-content">Read more</span><span class="link-arrow fa fa-angle-right"></span></a></p>';
         }
     });
@@ -20,7 +19,7 @@ window.addEventListener('scroll', function () {
     backTop();
 });
 
-document.addEventListener('DOMContentLoaded', function () {
+window.onnxIncludesReady.then(function () {
     equalHeight();
     backTop();
     newsTopScroll();
@@ -31,10 +30,10 @@ document.addEventListener('DOMContentLoaded', function () {
         topNewsHeight();
     }, 700);
 
-    const navItem = window.location.pathname.split('/').pop().split('.')[0];
+    const navItem = window.location.pathname.split('/').pop().split('.')[0] || 'index';
     setTimeout(function () {
         document.querySelectorAll('.navbar-custom .active').forEach(el => el.classList.remove('active'));
-        const activeEl = document.querySelector('.navbar-custom .' + navItem);
+        const activeEl = document.querySelector('.navbar-custom .' + CSS.escape(navItem));
         if (activeEl) activeEl.classList.add('active');
     }, 300);
 

@@ -21,7 +21,7 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
             # template. ?late-header exercises the actual asynchronous include.
             root = Path(self.directory)
             body = (root / "index.html").read_text(encoding="utf-8").replace(
-                '<div w3-include-html="partials/navigation.html"></div>',
+                '<div data-include-html="/partials/navigation.html"></div>',
                 (root / "partials/navigation.html").read_text(encoding="utf-8"),
             ).encode("utf-8")
             self.send_response(200)
@@ -45,7 +45,7 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
             pass
 
 
-class NavigationTest(unittest.TestCase):
+class BrowserTestCase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         root = Path(__file__).resolve().parents[1]
@@ -67,9 +67,13 @@ class NavigationTest(unittest.TestCase):
         self.context = self.browser.new_context(viewport={"width": 390, "height": 844})
         self.addCleanup(self.context.close)
         # Do not send analytics events while exercising the local website.
-        self.context.route("**/googletagmanager.com/**", lambda route: route.abort())
+        self.context.route(
+            "https://www.googletagmanager.com/**",
+            lambda route: route.fulfill(content_type="text/javascript", body=""),
+        )
         self.page = self.context.new_page()
         self.page.set_default_timeout(10000)
+        self.page.set_default_navigation_timeout(30000)
         self.page.goto(self.url + "/index.html", wait_until="load")
         expect(self.page.locator("#navigation")).to_be_attached()
         self.page.wait_for_function("typeof bootstrap !== 'undefined'")
@@ -80,6 +84,8 @@ class NavigationTest(unittest.TestCase):
             re.compile(r"\bshow\b")
         )
 
+
+class NavigationTest(BrowserTestCase):
     def test_announcement_navigates_to_news_article(self):
         for width in (390, 1440):
             with self.subTest(width=width):
