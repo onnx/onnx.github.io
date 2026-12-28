@@ -5,6 +5,12 @@
 name: linting-actions
 on: [push, pull_request]
 jobs:
+  website-security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Check HTML security policy
+        run: python3 -m unittest discover -s tests -p test_security_policy.py -v
   json-linter:
     runs-on: ubuntu-latest
     steps:
